@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbfaf7" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>自定义 API 设置 · Senta AI by FromAlpha</title>
+    <link rel="icon" type="image/png" href="../assets/icon.png" />
+    <link rel="stylesheet" href="./settings.css" />
+  </head>
+  <body>
+    <main class="settings-shell">
+      <header class="page-header">
+        <a class="brand" href="/" target="_blank" rel="noopener noreferrer">Senta AI <span>by FromAlpha</span></a>
+        <label class="locale-control"><span data-copy="language">语言</span><select id="locale"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+      </header>
+      <section class="intro">
+        <p class="eyebrow">PERSONAL API · v2.0.2</p>
+        <h1 data-copy="title">自定义 API 设置</h1>
+        <p data-copy="intro">使用你自己的模型连接。设置属于当前账号，无需创建或打开项目。</p>
+      </section>
+      <aside class="notice" aria-labelledby="behaviorTitle">
+        <h2 id="behaviorTitle" data-copy="behaviorTitle">先了解调用方式</h2>
+        <p data-copy="behavior">启用后，自定义 API 会替代主界面和 beta 中的 DS / Kimi 调用；自定义调用失败时会报错，不会静默使用我们的 API。关闭后才恢复默认连接。</p>
+        <p data-copy="compatibility">支持 OpenAI-compatible Chat Completions 及 DeepSeek / Kimi 的兼容协议差异，不代表支持所有供应商、所有模型或供应商原生专用接口。请按供应商文档填写公开 HTTPS 基础地址与模型 ID。</p>
+        <p data-copy="budget">读取、保存与删除仅管理配置，不会自动测试模型，也不会发起模型计费请求。后续分析费用由你的供应商收取。</p>
+      </aside>
+      <section class="account-card" aria-labelledby="accountTitle">
+        <h2 id="accountTitle" data-copy="accountTitle">当前账号</h2>
+        <p id="accountSummary" data-copy="checking">正在读取账号…</p>
+        <p data-copy="signInHint">若未登录，请在主界面「偏好与数据 → 账号与数据」使用现有的本机、邮箱或内测码登录。完成后回到此页，点击「重新读取账号与配置」。此页不另外创建账号。</p>
+        <div class="account-actions"><a href="/#localAccountSection" target="_blank" rel="noopener noreferrer" data-copy="signIn">打开主界面登录 ↗</a><button id="reload" type="button" data-copy="reload">重新读取账号与配置</button></div>
+      </section>
+      <form id="settingsForm" class="config-card" autocomplete="off">
+        <fieldset id="configFields" disabled>
+          <legend data-copy="connectionTitle">连接配置</legend>
+          <label for="baseUrl" data-copy="baseUrl">公开 HTTPS 基础地址</label>
+          <input id="baseUrl" name="base_url" type="url" maxlength="500" required placeholder="https://api.example.com/v1" spellcheck="false" autocomplete="off" aria-describedby="baseUrlHint" />
+          <p class="field-hint" id="baseUrlHint" data-copy="baseUrlHint">只填基础地址（通常以 /v1 结尾），不要填 /chat/completions；禁止本机、内网、URL 用户名/密码、查询参数或片段。</p>
+          <label for="model" data-copy="model">模型 ID</label>
+          <input id="model" name="model" maxlength="200" required placeholder="your-model-id" spellcheck="false" autocomplete="off" />
+          <label for="profile" data-copy="profile">兼容协议</label>
+          <select id="profile" name="profile" aria-describedby="profileHint"><option value="generic">Generic · OpenAI-compatible</option><option value="deepseek">DeepSeek-compatible</option><option value="kimi">Kimi-compatible</option></select>
+          <p class="field-hint" id="profileHint" data-copy="profileHint">协议选项控制请求参数差异，并不自动选择供应商、地址或模型；请与实际接口匹配。</p>
+          <label for="apiKey" data-copy="apiKey">个人 API 密钥</label>
+          <input id="apiKey" name="api_key" type="password" maxlength="4096" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="keyHint keyState" />
+          <p id="keyState" class="key-state"></p>
+          <p class="field-hint" id="keyHint" data-copy="keyHint">首次配置请填写密钥；已有密钥时留空保留原密钥。密钥仅随保存请求发送到服务端，不写入本机存储、日志或链接，不会读取回填；保存后输入框清空。请只在本页专用字段填写密钥，不要粘贴到对话。</p>
+          <label class="checkbox-label"><input id="enabled" name="enabled" type="checkbox" /><span data-copy="enabled">启用个人 API（替代主界面 / beta 的 DS 与 Kimi）</span></label>
+          <p id="savedSummary" class="saved-summary"></p>
+          <div class="form-actions"><button class="primary" id="save" type="submit" data-copy="save">保存配置</button><button class="danger" id="delete" type="button" data-copy="delete">删除个人密钥与配置</button></div>
+        </fieldset>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <noscript><p class="notice">此页需要 JavaScript 才能读取账号与保存配置。This page requires JavaScript.</p></noscript>
+      <footer><span>Senta AI by FromAlpha · v2.0.2</span><a href="/" target="_blank" rel="noopener noreferrer" data-copy="back">打开主工作区 ↗</a></footer>
+    </main>
+    <dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDescription">
+      <form method="dialog" class="delete-card"><h2 id="deleteTitle" data-copy="deleteTitle">删除个人密钥与配置？</h2><p id="deleteDescription" data-copy="deleteDescription">将从当前账号删除个人 API 密钥与连接配置并停用自定义 API。之后的新调用将使用默认 DS / Kimi 连接。不会删除账号、项目或对话；此操作无法在本页撤销。</p><div class="form-actions"><button value="cancel" data-copy="cancel">取消</button><button class="danger" value="confirm" data-copy="confirmDelete">确认删除</button></div></form>
+    </dialog>
+    <script type="module" src="./settings.js"></script>
+  </body>
+</html>

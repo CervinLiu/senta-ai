@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbfaf7" />
+    <meta name="color-scheme" content="light" />
+    <title>Senta AI by FromAlpha · 辅助决策人工智能</title>
+    <meta name="keywords" content="结构化决策, 决策工作区, 方案比较, 选择分析, Senta" />
+    <meta id="metaDescription" name="description" content="Senta 是一个面向个人与团队的结构化决策工作区，帮助你拆分事实、偏好、约束和未知信息，整理资料与决策背景，比较多个方案并保留判断依据，识别仍需核对的风险与问题，让复杂选择更清晰、可核对，也更容易推进到下一步行动。" />
+    <link rel="icon" type="image/png" href="./assets/icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#conversation">跳到对话</a>
+    <div class="app-shell" id="appShell">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <img class="wordmark" src="./assets/wordmark-decision-20261112.png" alt="Senta — Decision AI by FromAlpha" />
+          <button class="icon-button sidebar-collapse" type="button" data-action="toggle-sidebar" aria-label="收起侧栏" title="收起侧栏">
+            <span aria-hidden="true">‹</span>
+          </button>
+        </div>
+
+        <button class="new-project-button" type="button" data-action="open-project-dialog">
+          <span class="button-plus" aria-hidden="true">+</span>
+          <span data-i18n="newProject">新建项目</span>
+        </button>
+
+        <!-- 移动端专用：≤700px 时侧栏折叠成顶栏，项目切换与设置入口常驻可见
+             （2026-11-07 修复：旧 CSS 把 project-nav / sidebar-foot 整体 display:none） -->
+        <div class="mobile-quick-actions">
+          <button class="mobile-quick-button" id="mobileProjectNavButton" type="button" data-action="toggle-mobile-nav" aria-expanded="false" aria-controls="projectList">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span data-i18n="projects">项目</span>
+          </button>
+          <button class="mobile-quick-button" type="button" data-action="open-settings">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15.25A3.25 3.25 0 1 0 12 8.75a3.25 3.25 0 0 0 0 6.5Z"/><path d="M19.4 13.3l1.1.86-2 3.46-1.3-.53a7.48 7.48 0 0 1-1.9 1.1L15.1 19.6h-4l-.2-1.4a7.48 7.48 0 0 1-1.9-1.1l-1.3.53-2-3.46 1.1-.86a7.78 7.78 0 0 1 0-2.2l-1.1-.86 2-3.46L9 7.28a7.48 7.48 0 0 1 1.9-1.1l.2-1.4h4l.2 1.4a7.48 7.48 0 0 1 1.9 1.1l1.3-.53 2 3.46-1.1.86a7.78 7.78 0 0 1 0 2.2Z"/></svg>
+            <span data-i18n="mobileSettings">设置</span>
+          </button>
+        </div>
+
+        <label class="project-search">
+          <span class="sr-only" data-i18n="searchProjects">搜索项目和记录</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m21 21-4.35-4.35m2.1-5.15a7.25 7.25 0 1 1-14.5 0 7.25 7.25 0 0 1 14.5 0Z"/></svg>
+          <input id="projectSearch" type="search" autocomplete="off" data-i18n-placeholder="searchProjects" placeholder="搜索项目和记录" />
+        </label>
+
+        <nav class="project-nav" aria-label="项目与历史">
+          <div class="nav-section-heading">
+            <span data-i18n="projects">项目</span>
+            <span class="project-count" id="projectCount">0</span>
+          </div>
+          <div id="projectList" class="project-list" aria-live="polite"></div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <a class="beta-entry-link" href="/beta/" target="_blank" rel="noopener noreferrer" title="在独立窗口打开，不读取主工作区数据">special trying beta.</a>
+          <a class="api-settings-entry-link" href="/api-settings/" target="_blank" rel="noopener noreferrer" data-i18n="customApiSettings">自定义 API 设置 ↗</a>
+          <a class="api-settings-entry-link" href="/ste/" target="_blank" rel="noopener noreferrer" title="先准备指令，核对参数后单条授权执行">STE · 准备与确认执行 ↗</a>
+          <button class="plain-nav-button" type="button" data-action="open-settings">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15.25A3.25 3.25 0 1 0 12 8.75a3.25 3.25 0 0 0 0 6.5ZM19.4 13.3l1.1.86-2 3.46-1.3-.53a7.48 7.48 0 0 1-1.9 1.1L15.1 19.6h-4l-.2-1.4a7.48 7.48 0 0 1-1.9-1.1l-1.3.53-2-3.46 1.1-.86a7.78 7.78 0 0 1 0-2.2l-1.1-.86 2-3.46L9 7.28a7.48 7.48 0 0 1 1.9-1.1l.2-1.4h4l.2 1.4a7.48 7.48 0 0 1 1.9 1.1l1.3-.53 2 3.46-1.1.86a7.78 7.78 0 0 1 0 2.2Z"/></svg>
+            <span data-i18n="preferencesAndData">偏好与数据</span>
+          </button>
+          <p class="local-note" data-i18n="localCredentialNote">此设备以匿名凭据连接。清除浏览器数据可能失去本机恢复信息。</p>
+        </div>
+      </aside>
+
+      <main class="workspace" aria-label="Senta 决策工作区">
+        <header class="workspace-header">
+          <div class="project-heading">
+            <span class="eyebrow" id="projectEyebrow" data-i18n="workspace">工作区</span>
+            <h1 id="projectTitle" data-i18n="untitledWorkspace">未选择项目</h1>
+            <p id="projectDescription"></p>
+          </div>
+          <div class="header-actions">
+            <span class="network-state" id="networkState" role="status" aria-live="polite"></span>
+            <button class="icon-button" type="button" data-action="open-project-menu" aria-label="项目操作" title="项目操作">
+              <span aria-hidden="true">···</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="mobile-tabs" aria-label="工作区视图">
+          <button class="mobile-tab active" type="button" data-pane="chat" data-i18n="conversation">对话</button>
+          <button class="mobile-tab" type="button" data-pane="background" data-i18n="understanding">当前理解</button>
+          <button class="mobile-tab" type="button" data-pane="result" data-i18n="result">结果</button>
+        </section>
+
+        <div class="workspace-columns">
+          <section class="conversation-pane pane-active" id="conversation" data-pane-section="chat" aria-labelledby="conversationTitle">
+            <div class="conversation-topline">
+              <h2 id="conversationTitle" data-i18n="conversation">对话</h2>
+              <div class="conversation-actions">
+                <select id="conversationSelect" class="conversation-select" aria-label="选择历史会话" disabled></select>
+                <button class="subtle-button" id="newConversationButton" type="button" data-action="new-conversation" disabled data-i18n="newConversation">新会话</button>
+                <button class="subtle-button" id="uploadButton" type="button" data-action="choose-upload" disabled data-i18n="addMaterial">添加资料</button>
+                <input id="evidenceInput" type="file" hidden />
+              </div>
+            </div>
+
+            <div class="message-list" id="messageList" aria-live="polite" aria-relevant="additions text"></div>
+
+            <section id="emptyConversation" class="conversation-empty">
+              <div class="empty-symbol" aria-hidden="true">↗</div>
+              <h2 data-i18n="emptyHeadline">今天有什么选择，想一起理清？</h2>
+              <p data-i18n="emptyDescription">从一个问题开始。Senta 会把已知、偏好、约束和还不知道的事分开，让你决定下一步。</p>
+              <button class="text-button empty-start-project" type="button" data-action="open-project-dialog" data-i18n="startProject">开始一个项目</button>
+              <!-- 项目内空会话：不再整块隐藏，给出明确下一步（2026-11-07 修复） -->
+              <div class="empty-next-steps">
+                <p data-i18n="emptyProjectHint">项目已就绪。在下面输入框写下你的问题，或先补充资料、建立可核对的背景。</p>
+                <div class="empty-step-actions">
+                  <button class="subtle-button" type="button" data-action="choose-upload" data-i18n="addMaterial">添加资料</button>
+                  <button class="subtle-button" type="button" data-action="create-decision" data-i18n="createDecision">建立背景</button>
+                </div>
+              </div>
+            </section>
+
+            <div id="taskRegion" class="task-region" aria-live="polite"></div>
+
+            <form class="composer" id="chatForm">
+              <div class="composer-inner">
+                <textarea id="chatInput" rows="1" autocomplete="off" spellcheck="true" data-i18n-placeholder="composerPlaceholder" placeholder="说说你在纠结什么…"></textarea>
+                <div class="composer-controls">
+                  <div class="channel-toggle" role="group" aria-label="对话方式">
+                    <button class="channel-option active" type="button" data-channel="rational" data-i18n="rational">理清事实</button>
+                    <button class="channel-option" type="button" data-channel="emotional" data-i18n="emotional">也说说感受</button>
+                  </div>
+                  <button class="send-button" id="sendButton" type="submit" aria-label="发送">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-6-8-2Z"/><path d="m12 14 8-10"/></svg>
+                    <span class="sr-only" data-i18n="send">发送</span>
+                  </button>
+                </div>
+              </div>
+              <p class="composer-note" id="composerNote" data-i18n="draftSavedLocally">草稿会留在这台设备；提交后由服务端处理。</p>
+            </form>
+          </section>
+
+          <aside class="context-pane" id="contextPane" data-pane-section="background" aria-labelledby="backgroundTitle">
+            <div class="pane-heading">
+              <div>
+                <span class="eyebrow" data-i18n="structuredContext">结构化背景</span>
+                <h2 id="backgroundTitle" data-i18n="understanding">当前理解</h2>
+              </div>
+              <div class="pane-actions">
+                <button class="icon-button" type="button" data-action="create-decision" aria-label="新建决策" title="新建决策" disabled id="createDecisionButton">+</button>
+                <button class="icon-button panel-toggle" type="button" data-action="toggle-context-panel" aria-label="收起面板" title="收起面板" id="contextPanelToggle">›</button>
+              </div>
+            </div>
+            <div id="contextTaskRegion" class="task-region pane-task-region" aria-live="polite"></div>
+            <div id="contextContent" class="context-content" aria-live="polite"></div>
+          </aside>
+
+          <aside class="result-pane" id="resultPane" data-pane-section="result" aria-labelledby="resultTitle">
+            <div class="pane-heading">
+              <div>
+                <span class="eyebrow" data-i18n="decisionOutput">决策输出</span>
+                <h2 id="resultTitle" data-i18n="result">结果</h2>
+              </div>
+              <div class="pane-actions">
+                <button class="icon-button panel-toggle" type="button" data-action="toggle-result-panel" aria-label="收起面板" title="收起面板" id="resultPanelToggle">›</button>
+                <button class="icon-button" type="button" data-action="close-result" aria-label="收起结果" title="收起结果">×</button>
+              </div>
+            </div>
+            <div id="resultTaskRegion" class="task-region pane-task-region" aria-live="polite"></div>
+            <div id="resultContent" class="result-content" aria-live="polite"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="projectDialog" class="app-dialog">
+      <form method="dialog" id="projectForm" class="dialog-card">
+        <div class="dialog-heading"><div><span class="eyebrow" data-i18n="newProject">新建项目</span><h2 data-i18n="giveThisChoiceAPlace">先给这件事一个位置</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <label><span data-i18n="projectName">项目名称</span><input id="newProjectName" name="name" maxlength="120" required data-i18n-placeholder="projectNameExample" placeholder="例如：搬家方案" /></label>
+        <label><span data-i18n="projectDescription">简短说明（可选）</span><textarea id="newProjectDescription" name="description" rows="3" maxlength="500" data-i18n-placeholder="projectDescriptionExample" placeholder="这一轮想理清什么？"></textarea></label>
+        <p class="dialog-note" data-i18n="projectPrivacyNote">会以匿名凭据保存到服务端；没有登录页，但资源仍由凭据隔离。</p>
+        <div class="dialog-actions"><button class="subtle-button" type="button" data-action="close-dialog" data-i18n="cancel">取消</button><button class="primary-button" type="submit" data-i18n="createProject">创建项目</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="decisionDialog" class="app-dialog">
+      <form method="dialog" id="decisionForm" class="dialog-card">
+        <div class="dialog-heading"><div><span class="eyebrow" data-i18n="newDecision">新建决策</span><h2 data-i18n="whatAreYouDeciding">这一次想比较什么？</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <label><span data-i18n="decisionQuestion">问题</span><textarea id="decisionProblem" name="problem" rows="4" required data-i18n-placeholder="decisionQuestionExample" placeholder="例如：我应该选择哪种搬家方式？"></textarea></label>
+        <p class="dialog-note" data-i18n="decisionDraftNote">这会创建一个可编辑的背景草稿，不会自动开始比较。</p>
+        <div class="dialog-actions"><button class="subtle-button" type="button" data-action="close-dialog" data-i18n="cancel">取消</button><button class="primary-button" type="submit" data-i18n="createDecision">建立背景</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="projectMenuDialog" class="app-dialog compact-dialog">
+      <div class="dialog-card">
+        <div class="dialog-heading"><div><span class="eyebrow" data-i18n="projectActions">项目操作</span><h2 id="menuProjectTitle">—</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <div class="menu-actions">
+          <button class="menu-action" type="button" data-action="export-json" data-i18n="exportJson">导出 JSON 背景</button>
+          <button class="menu-action" type="button" data-action="export-markdown" data-i18n="exportMarkdown">导出 Markdown 报告</button>
+          <button class="menu-action danger" type="button" data-action="request-delete-project" data-i18n="deleteProject">删除此项目</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="confirmDialog" class="app-dialog compact-dialog">
+      <form method="dialog" class="dialog-card" id="confirmForm">
+        <div class="dialog-heading"><div><span class="eyebrow" id="confirmEyebrow">确认</span><h2 id="confirmTitle">—</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <p id="confirmDescription" class="confirm-description"></p>
+        <label id="confirmNoteWrap" class="hidden"><span data-i18n="noteOptional">备注（可选）</span><textarea id="confirmNote" rows="3"></textarea></label>
+        <div class="dialog-actions"><button class="subtle-button" type="button" data-action="close-dialog" data-i18n="cancel">取消</button><button id="confirmButton" class="primary-button" type="submit" data-i18n="confirm">确认</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="settingsDialog" class="app-dialog">
+      <div class="dialog-card settings-card">
+        <div class="dialog-heading"><div><span class="eyebrow" data-i18n="preferencesAndData">偏好与数据</span><h2 data-i18n="yourControl">由你掌控</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <section class="settings-section">
+          <h3>Senta Task Executor（STE）</h3>
+          <p class="settings-note">共享页读取服务端连接与工具声明；已连接不等于本次执行已验证。每条指令先准备、核对完整参数，再单独授权执行。主界面不会自动把决策转换为工具调用。</p>
+          <a class="api-settings-entry-link" href="/ste/" target="_blank" rel="noopener noreferrer">打开 STE 准备与确认页 ↗</a>
+          <a class="api-settings-entry-link" href="https://fa-ste.manus.space" target="_blank" rel="noopener noreferrer">打开 STE 主站 ↗</a>
+          <a class="beta-entry-link" href="/beta/" target="_blank" rel="noopener noreferrer" title="在独立窗口打开，不读取主工作区数据">special trying beta.</a>
+        </section>
+        <section class="settings-section">
+          <h3 data-i18n="language">语言</h3>
+          <div class="language-options" role="group" aria-label="语言"><button type="button" data-action="set-locale" data-locale="zh-CN">简体中文</button><button type="button" data-action="set-locale" data-locale="zh-TW">繁體中文</button><button type="button" data-action="set-locale" data-locale="en">English</button><button type="button" data-action="set-locale" data-locale="ja">日本語</button></div>
+        </section>
+        <section class="settings-section">
+          <h3 data-i18n="modelConnections">模型连接状态</h3>
+          <p class="settings-note" data-i18n="modelConnectionsHonesty">状态来自服务端能力声明。已配置不等于已验证；鉴权失败时不会用示例回复替代。</p>
+          <div id="capabilitiesContent"></div>
+          <a class="api-settings-entry-link" href="/api-settings/" target="_blank" rel="noopener noreferrer" data-i18n="customApiSettings">自定义 API 设置 ↗</a>
+          <p class="settings-note" data-i18n="customApiSettingsNote">在独立窗口配置个人 API；启用后替代主界面与 beta 的 DS / Kimi 调用，失败时不会静默回退到平台 API。</p>
+        </section>
+        <section class="settings-section">
+          <h3 data-i18n="profile">可控画像</h3>
+          <p class="settings-note" data-i18n="profileHonesty">只显示项目中已保存的偏好。当前比较接口没有“使用画像”的独立开关，因此不会把勾选误说成已影响本次结果。</p>
+          <label class="profile-use-control"><input id="profileEnabled" type="checkbox" /><span data-i18n="profileEnabled">在此项目的后续分析中使用已确认画像</span></label>
+          <p class="settings-note" data-i18n="profileUsageControl">关闭后，消息里明确写出的偏好仍会按本次对话内容处理。</p>
+          <div id="profileContent"></div>
+          <form id="profileForm" class="inline-create"><input id="profileStatement" maxlength="400" data-i18n-placeholder="profileAddPlaceholder" placeholder="例如：长期更重视可预期的时间安排" /><button class="subtle-button" type="submit" data-i18n="add">添加</button></form>
+        </section>
+        <section class="settings-section">
+          <h3 data-i18n="automation">自动化</h3>
+          <p class="settings-note" data-i18n="automationManualTickOnly">当前仅在手动请求服务器 tick 时检查，不是后台常驻计划；不会自动执行外部动作。未接通通知器时会记录为不可用，不表示已送达。</p>
+          <div id="automationContent"></div>
+          <div class="automation-actions"><button class="subtle-button" type="button" data-action="open-automation-create" data-i18n="configureAutomation">配置自动化</button><button class="subtle-button" type="button" data-action="automation-tick" data-i18n="requestServerTick">请求服务器 tick</button></div>
+        </section>
+        <section class="settings-section privacy-section">
+          <h3 data-i18n="localData">本机数据</h3>
+          <p class="settings-note" data-i18n="localDataExplanation">本机保存匿名凭据、未发送草稿和未完成任务编号，供本设备恢复。导出可作为备份；清除浏览器数据后这些本机恢复信息可能丢失。</p>
+          <button class="subtle-button danger-outline" type="button" data-action="request-clear-local" data-i18n="clearLocalRecovery">清除本机恢复信息</button>
+        </section>
+        <section class="settings-section" id="localAccountSection">
+          <h3 data-i18n="accountSection">账号与数据</h3>
+          <p class="settings-note" data-i18n="accountSectionNote">三种登录方式共用同一套服务端存储：项目、对话、决策与复盘都会落库，可反复查看、修改、分享；应用删除后凭对应账号仍能看回完整记录。</p>
+          <div class="account-tabs" role="tablist">
+            <button class="account-tab is-active" type="button" role="tab" data-action="account-tab" data-mode="local" data-i18n="tabLocal">本机登录</button>
+            <button class="account-tab" type="button" role="tab" data-action="account-tab" data-mode="email" data-i18n="tabEmail">邮箱登录</button>
+            <button class="account-tab" type="button" role="tab" data-action="account-tab" data-mode="guest" data-i18n="tabGuest">内测码</button>
+          </div>
+          <div class="account-pane" data-account-pane="local">
+            <div class="account-row"><span class="account-label" data-i18n="deviceId">本机校验码</span><code id="deviceIdValue" class="account-value">—</code></div>
+            <div class="account-actions">
+              <button class="subtle-button" type="button" data-action="copy-device-id" data-i18n="copyDeviceCode">复制校验码</button>
+              <button class="primary-button" type="button" data-action="local-login" data-i18n="localLoginButton">用本机校验码登录</button>
+            </div>
+            <p class="settings-note" data-i18n="localLoginHint">本机账户只在首次登录的这台设备有效。换设备或清除浏览器数据后，即使记得校验码也无法登录——请改用邮箱或内测码跨设备查看记录。</p>
+          </div>
+          <div class="account-pane" data-account-pane="email" hidden>
+            <div class="account-row"><span class="account-label" data-i18n="emailLabel">邮箱</span><input id="emailInput" class="account-input" type="email" maxlength="120" autocomplete="username" data-i18n-placeholder="emailPlaceholder" placeholder="you@example.com" /></div>
+            <div class="account-row"><span class="account-label" data-i18n="passwordLabel">密码</span><input id="emailPasswordInput" class="account-input" type="password" maxlength="128" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="至少 8 位" /></div>
+            <div class="account-actions">
+              <button class="primary-button" type="button" data-action="email-register" data-i18n="emailRegister">注册并登录</button>
+              <button class="subtle-button" type="button" data-action="email-login" data-i18n="emailLoginButton">已有账号，登录</button>
+            </div>
+            <p class="settings-note" data-i18n="emailLoginHint">尚未购买验证码服务：填写邮箱与至少 8 位密码即可直接注册，之后用同一组邮箱密码登录。</p>
+          </div>
+          <div class="account-pane" data-account-pane="guest" hidden>
+            <div class="account-row"><span class="account-label" data-i18n="inviteCode">内测码</span><input id="inviteCodeInput" class="account-input" maxlength="32" data-i18n-placeholder="inviteCodePlaceholder" placeholder="SENTA-GUEST-XXXXXX" /></div>
+            <div class="account-actions">
+              <button class="primary-button" type="button" data-action="guest-login" data-i18n="guestLoginButton">内测码登录（游客）</button>
+            </div>
+            <p class="settings-note" data-i18n="guestLoginHint">内测码随机生成、上限 20 个，单独保存在数据库；以游客身份进入，不与邮箱或本机账户混用。</p>
+          </div>
+          <div class="account-summary">
+            <div class="account-row"><span class="account-label" data-i18n="accountId">当前账号</span><code id="accountIdValue" class="account-value">—</code></div>
+            <div class="account-row"><span class="account-label" data-i18n="accountModeLabel">登录方式</span><span id="accountModeValue" class="account-value">—</span></div>
+            <button class="subtle-button" type="button" data-action="logout-account" data-i18n="logoutAccount">退出登录</button>
+          </div>
+          <details class="account-recover">
+            <summary data-i18n="recoverSummary">已有记录？用标识恢复</summary>
+            <div class="account-row"><span class="account-label" data-i18n="recoverAccount">恢复账号</span><input id="recoverInput" class="account-input" maxlength="64" data-i18n-placeholder="recoverPlaceholder" placeholder="粘贴本机校验码或内测码" /></div>
+            <button class="subtle-button" type="button" data-action="recover-account" data-i18n="recoverAccountButton">恢复完整记录</button>
+          </details>
+          <p class="settings-note account-status" id="accountStatus" data-i18n="accountStatusNote">数据保存在服务端，不会用完即删。</p>
+        </section>
+        <section class="settings-section about-section" id="aboutSection">
+          <h3 data-i18n="about">关于</h3>
+          <p class="about-brand">Senta AI by FromAlpha <span id="appVersion" class="about-version">v2.0.2</span></p>
+          <p class="about-studio">FromAlpha Studio · <span data-i18n="edition">比赛 / 内测版</span></p>
+          <p class="settings-note" data-i18n="copyright">© 2026 FromAlpha Studio. 保留所有权利。</p>
+          <ul class="disclaimer-list">
+            <li data-i18n="disclaimer1">本产品提供的决策分析与建议仅供参考，不构成投资、法律、医疗或其他专业意见，最终决定由你本人作出。</li>
+            <li data-i18n="disclaimer2">相对支持度是证据与权重下的相对比较，不是成功概率；不承诺零错误或精确预测。</li>
+            <li data-i18n="disclaimer3">比赛与内测版本不含验证码服务、付费、备案与用户协议；请勿在对话中输入敏感个人信息或真实密钥；个人 API 密钥仅填写到独立 API 设置页的专用字段。</li>
+          </ul>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog id="automationDialog" class="app-dialog compact-dialog">
+      <form method="dialog" class="dialog-card" id="automationForm">
+        <div class="dialog-heading"><div><span class="eyebrow" data-i18n="automation">自动化</span><h2 data-i18n="configureAutomation">配置自动化</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="关闭">×</button></div>
+        <label><span data-i18n="automationName">名称</span><input id="automationName" maxlength="120" required /></label>
+        <label><span data-i18n="trigger">触发条件</span><select id="automationTrigger"><option value="schedule" data-i18n="triggerSchedule">按时间</option><option value="condition" data-i18n="triggerCondition">条件变化</option><option value="file_change" data-i18n="triggerFile">资料变化</option><option value="new_information" data-i18n="triggerInformation">新信息</option><option value="resource_change" data-i18n="triggerResource">预算、时间或资源变化</option><option value="task_failure" data-i18n="triggerFailure">任务失败</option></select></label>
+        <label><span data-i18n="automationIntervalLabel">定时间隔（秒，仅按时间触发使用）</span><input id="automationIntervalSeconds" type="number" min="1" step="1" value="3600" inputmode="numeric" aria-describedby="automationIntervalHint" /></label>
+        <p id="automationIntervalHint" class="dialog-note" data-i18n="automationIntervalHint">默认3600秒；首次手动 tick 可立即触发，此后仅在间隔已到的手动 tick 检查。不是后台常驻。</p>
+        <label><span data-i18n="triggerSpec">触发说明</span><textarea id="automationSpec" rows="3" data-i18n-placeholder="automationSpecNotePlaceholder" placeholder="仅备注，不解析自然语言时间；按时间触发请填写上方秒数"></textarea></label>
+        <p class="dialog-note" data-i18n="automationManualTickOnly">当前仅在手动请求服务器 tick 时检查，不是后台常驻计划；不会自动执行外部动作。未接通通知器时会记录为不可用，不表示已送达。</p>
+        <div class="dialog-actions"><button class="subtle-button" type="button" data-action="close-dialog" data-i18n="cancel">取消</button><button class="primary-button" type="submit" data-i18n="create">创建</button></div>
+      </form>
+    </dialog>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="./api-settings/main-sign-in.js"></script>
+  </body>
+</html>

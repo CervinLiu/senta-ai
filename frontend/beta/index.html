@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#4f46a5" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Senta AI · special trying beta.</title>
+    <link rel="icon" type="image/png" href="../assets/icon.png" />
+    <link rel="stylesheet" href="./beta.css" />
+    <script src="./beta.js" type="module"></script>
+  </head>
+  <body>
+    <div class="beta-shell">
+      <header class="beta-header">
+        <div class="brand">
+          <img src="../assets/wordmark-decision-20261112.png" alt="Senta — Decision AI by FromAlpha" />
+          <div class="brand-copy"><h1>Senta AI</h1><p>TestWeb · 独立聊天</p></div>
+        </div>
+        <div class="header-actions">
+          <span class="beta-label">special trying beta.</span>
+          <a class="quiet-button settings-link" href="/api-settings/">账号 API 设置</a>
+          <a class="quiet-button settings-link" href="/ste/">STE · 准备与确认</a>
+          <button id="newButton" class="quiet-button" type="button" disabled>新建对话</button>
+          <button id="logoutButton" class="quiet-button" type="button" hidden>退出账号</button>
+        </div>
+      </header>
+
+      <main class="chat-layout" aria-label="独立试用聊天">
+        <div class="connection-strip">
+          <p id="sessionStatus" role="status">正在验证账号…</p>
+          <p id="steStatus" role="status" title="连接声明不等于工具运行已验证；beta 只准备草稿，执行需要在共享页核对参数并授权。">STE · 正在读取连接声明…</p>
+        </div>
+        <section id="loginPanel" class="login-panel" aria-label="账号登录" hidden>
+          <form id="loginForm" autocomplete="on">
+            <label for="loginMode">登录方式</label>
+            <select id="loginMode"><option value="email">邮箱账号</option><option value="local">本机账号</option><option value="guest">内测码</option></select>
+            <label id="loginNameLabel" for="loginName">邮箱</label>
+            <input id="loginName" type="email" autocomplete="username" placeholder="邮箱地址" />
+            <label id="passwordLabel" for="loginPassword">密码</label>
+            <input id="loginPassword" type="password" minlength="8" autocomplete="current-password" placeholder="至少8位密码" />
+            <button id="loginButton" class="send-button" type="submit" value="login">登录</button>
+            <button id="registerButton" class="quiet-button" type="submit" value="register">邮箱注册并登录</button>
+            <p id="loginHint" class="login-hint">邮箱与密码直接注册，无邮箱验证服务。只复用账号认证，不读取主工作区。</p>
+            <p id="loginStatus" class="request-status" role="status"></p>
+          </form>
+        </section>
+        <nav class="conversation-toolbar" aria-label="账号beta对话">
+          <label class="sr-only" for="conversationSelect">已保存对话</label>
+          <select id="conversationSelect" disabled><option value="">暂无对话</option></select>
+          <button id="openButton" class="quiet-button" type="button" disabled>打开</button>
+          <button id="reloadButton" class="quiet-button" type="button" disabled>刷新记录</button>
+          <button id="deleteButton" class="quiet-button" type="button" disabled>删除本对话</button>
+        </nav>
+        <section id="messageScroller" class="message-scroller" aria-label="当前对话" tabindex="0">
+          <div id="emptyState" class="empty-state">
+            <span class="empty-mark" aria-hidden="true">S</span>
+            <h2>一个独立的聊天窗口。</h2>
+            <p>登录后按账号保留beta对话，可新建、打开、继续。<br />只记住同一对话消息，不搜索、优化或读取主工作区与其他对话。</p>
+            <p class="executor-note">助手给出完整工具 JSON 时，可手动「交给STE准备」。本页不会执行，须到 <a href="/ste/">共享确认页</a> 核对参数并授权。<a href="https://fa-ste.manus.space" target="_blank" rel="noopener noreferrer">STE 主站 ↗</a></p>
+          </div>
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        </section>
+
+        <form id="chatForm" class="composer" autocomplete="off">
+          <p id="requestStatus" class="request-status" role="status" aria-live="polite"></p>
+          <div class="composer-box">
+            <label class="sr-only" for="chatInput">消息</label>
+            <textarea id="chatInput" rows="2" placeholder="输入消息…" autocomplete="off" spellcheck="false" aria-describedby="privacyNotice" required></textarea>
+            <div class="composer-controls">
+              <label class="provider-label" for="providerSelect">模型路由
+                <select id="providerSelect">
+                  <option value="auto" selected>自动选择</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="kimi">Kimi</option>
+                </select>
+              </label>
+              <div class="send-actions">
+                <button id="stopButton" class="quiet-button" type="button" hidden>停止</button>
+                <button id="sendButton" class="send-button" type="submit" disabled>发送</button>
+              </div>
+            </div>
+          </div>
+          <p class="composer-hint">账号API启用时仅用个人API，不回退平台；否则使用所选平台路由。Ctrl / ⌘ + Enter 发送。</p>
+          <p id="privacyNotice" class="privacy-notice">beta消息按当前账号独立保存在服务端，刷新、退出或新建不会删除旧对话。仅使用本对话消息，无搜索、优化、画像或决策数据；超过40条消息或24000字请新建，不截断或摘要。失败时保留用户消息，不伪造回复。第三方API可能保留输入，请勿输入敏感或真实患者数据。</p>
+        </form>
+      </main>
+    </div>
+    <noscript>此独立聊天页需要 JavaScript；未启用时不会发送任何消息。</noscript>
+  </body>
+</html>

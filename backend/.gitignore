@@ -1,0 +1,10 @@
+# 运行产物（绝不提交）
+data/
+demo_out/
+*.db
+*.sqlite*
+__pycache__/
+*.pyc
+.pytest_cache/
+senta_sda.egg-info/
+.env

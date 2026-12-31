@@ -1,0 +1,49 @@
+# 比赛预置演示案例（competition Profile 专用）。
+# 断网/API 失败时，本案例仍可完整走通：输入条件 → 本地评分 → 结果 → 第三方案 → 硬件状态。
+problem: "校园社团活动预算 1 万元，三个候选方案选一个执行"
+
+goals:
+  - statement: "最大化同学参与度"
+    priority: 1
+  - statement: "控制执行风险"
+    priority: 2
+
+preferences:
+  - {dimension: value, weight: 0.3, direction: max}
+  - {dimension: cost, weight: 0.2, direction: min}
+  - {dimension: risk, weight: 0.2, direction: min}
+  - {dimension: feasibility, weight: 0.2, direction: max}
+  - {dimension: time, weight: 0.1, direction: min}
+
+constraints:
+  - statement: "总预算不得超过 10000 元"
+    kind: hard
+    check: {attribute: budget, op: "<=", value: 10000}
+  - statement: "准备周期不超过 4 周"
+    kind: hard
+    check: {attribute: weeks, op: "<=", value: 4}
+
+options:
+  - name: "方案A：三场主题讲座"
+    description: "邀请讲师办三场讲座，预算 4000 元"
+    attributes: {budget: 4000, weeks: 2, value: 60, risk: 20, feasibility: 90}
+  - name: "方案B：户外素质拓展"
+    description: "一天户外拓展，预算 12000 元"
+    attributes: {budget: 12000, weeks: 1, value: 80, risk: 60, feasibility: 70}
+  - name: "方案C：校园公益市集"
+    description: "公益市集，预算 8000 元"
+    attributes: {budget: 8000, weeks: 3, value: 90, risk: 40, feasibility: 80}
+
+unknowns:
+  - question: "户外拓展的保险费用是否包含在报价内"
+    blocking: false
+
+# 演示时可调变量（现场改变条件 → 重新计算）
+demonstration_variables:
+  - name: "预算削减到 5000 元"
+    changes:
+      constraints:
+        C-budget: {check: {attribute: budget, op: "<=", value: 5000}}
+  - name: "极度重视成本（权重 0.9）"
+    changes:
+      preferences: {cost: 0.9}

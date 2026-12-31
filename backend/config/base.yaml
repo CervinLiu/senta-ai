@@ -1,0 +1,206 @@
+# SDA 1.0 基础配置（所有 Profile 共享的默认值）
+schema_version: "1.0"
+
+service:
+  name: senta-sda
+  version: "2.0.0"   # 产品发行版本（2026-11-07 统一）；schema_version 是协议版本，独立保持
+
+api:
+  prefix: /v1
+  host: 0.0.0.0
+  port: 8420
+  cors_origins: ["*"]
+  # 写操作要求的幂等键头
+  idempotency_header: Idempotency-Key
+  request_id_header: X-Request-Id
+  # 租户标识头（限流按租户维度；缺省时按客户端 IP）
+  tenant_header: X-Tenant-Id
+
+server:
+  # 限流（SDA-DEP-002）：滑动窗口，按租户/IP 维度
+  rate_limit:
+    enabled: false
+    requests_per_minute: 120
+  # 错误告警（SDA-DEP-002）：窗口内 5xx/限流错误数超阈值即告警（带冷却）
+  alerting:
+    enabled: false
+    error_threshold: 10
+    window_seconds: 60
+    cooldown_seconds: 300
+    # 告警 webhook（可选；为空只落审计与日志）
+    webhook_url: ""
+
+# 安全认证层（SDA-SEC-001/002，1.0.16）
+auth:
+  pepper: ""                  # API Key 哈希佐料（SDA_AUTH_PEPPER）
+  token_secret: ""            # 短期令牌签名密钥（SDA_AUTH_TOKEN_SECRET；生产必填）
+  pairing_ttl_seconds: 900    # 入网配对码有效期
+  auth_failure_threshold: 5   # 认证失败锁定阈值（窗口内）
+  auth_failure_window_seconds: 300
+  auth_lock_seconds: 900      # 锁定时长
+
+# 国际化（SDA-I18N-001，1.0.16）：zh-CN / zh-TW / en / ja-JP
+i18n:
+  default_locale: zh-CN       # 显式 X-Locale 与 Accept-Language 均缺失时的回落
+  device_timestamp_window_seconds: 300  # 设备签名时间戳容忍窗口
+
+storage:
+  # memory | sqlite | postgres（postgres 为预留，未实现前不可选）
+  backend: sqlite
+  db_url: sqlite:///./data/sda.db
+  object_dir: ./data/objects
+
+context:
+  default_token_budget: 6000
+  # 摘要目标压缩率（相对原文 token 数）
+  summary_target_ratio: 0.25
+  retrieval_top_k: 8
+
+decision:
+  # 评分权重缺省值；各决策可覆盖
+  default_weights:
+    value: 0.3
+    cost: 0.2
+    risk: 0.2
+    feasibility: 0.2
+    time: 0.1
+  # 硬约束不满足时的处置：eliminate（淘汰）| flag（标记待确认）
+  hard_constraint_action: eliminate
+  # 分数展示名称（避免"正确概率"表述）
+  score_label: 综合得分
+  support_label: 相对支持度
+
+models:
+  # dev/test/competition 覆盖为 false；factory 因而不会注册任何真实供应商。
+  enabled: false
+  timeout_seconds: 60
+  # 开发环境保守上限；production.yaml 显式覆盖为长期部署额度。
+  monthly_budget_cny: 5
+  daily_token_budget: 2000000
+  cache_enabled: true
+  cache_ttl_seconds: 3600
+  # 两个文本供应商均由部署系统注入，绝不在仓库内放置密钥。
+  providers:
+    - name: deepseek
+      provider: deepseek
+      enabled: true
+      protocol: openai_compat
+      request_profile: deepseek
+      base_url: https://api.deepseek.com
+      api_key: ${DEEPSEEK_API_KEY}
+      chat_model: deepseek-flash
+      reasoning_effort: high
+      timeout_seconds: 60
+      # DeepSeek 官方按 USD 计价。使用峰时费率并由部署方给出保守 USD→CNY 换算率，
+      # 以严格预留 CNY 月度预算；实际 token 来自 API usage，不伪造供应商账单。
+      pricing:
+        input_per_million_usd: 0.30
+        cached_input_per_million_usd: 0.006
+        output_per_million_usd: 1.20
+        usd_to_cny: 8.0
+    - name: kimi
+      provider: kimi
+      enabled: true
+      protocol: openai_compat
+      request_profile: kimi
+      base_url: https://api.moonshot.cn/v1
+      api_key: ${KIMI_API_KEY}
+      chat_model: kimi-k3.1-pro
+      vision_model: kimi-k3.1-pro
+      reasoning_effort: high
+      timeout_seconds: 90
+      # Kimi K3.1 Pro 官方费率，单位 CNY / 1M tokens：普通输入、缓存读、5 分钟缓存写、输出。
+      pricing:
+        input_per_million_cny: 13.0
+        cached_input_per_million_cny: 1.3
+        cache_write_per_million_cny: 26.0
+        output_per_million_cny: 68.0
+    # 无 GLM 凭据时明确保留配置接口但不注册，不能被误选为第三个真实审议者。
+    - name: glm
+      enabled: false
+      protocol: openai_compat
+      request_profile: generic
+      base_url: ""
+      api_key: ""
+      chat_model: ""
+  # L0 是本地 Mock/规则降级，绝不向云端模型发请求。
+  # L1/L2 文本理解使用 DeepSeek；复杂与高风险审议由 deliberation_pool 的两家真实模型分担。
+  routes:
+    fast_chat: deepseek
+    structured_extract: deepseek
+    long_context: deepseek
+    deep_reasoning: deepseek
+    review: kimi
+    low_cost: deepseek
+    tool_calling: deepseek
+    local_only: mock
+    vision: kimi
+    # 语音、嵌入和重排不得以 Mock 冒充真实供应商端点；调用方应走其专用本地/语音降级链。
+    speech: unavailable
+    embedding: unavailable
+    rerank: unavailable
+  # production 不自动将供应商故障替换为 Mock/人格结果；仅 dev/test/competition 覆盖此项。
+  fallback_order: []
+  # 生产审议只分配两家已注册的真实文本模型；缺一个时编排器会如实记录单分支/降级。
+  deliberation_pool: [deepseek, kimi]
+  routing:
+    privacy_policy: any
+    include_persona_candidates: false
+    latency_window: 20
+    candidates:
+      # 单价为最坏情形的 CNY / 1K token，供调用前严格预算预留；实际费用以返回 usage 计算。
+      - name: deepseek
+        priority: 100
+        privacy: cloud
+        cost_per_1k_tokens_cny: 0.0096
+        latency_hint_ms: 1200
+        token_limit: 1000000
+        supports: [fast_chat, structured_extract, long_context, deep_reasoning, low_cost, tool_calling]
+      - name: kimi
+        priority: 100
+        privacy: cloud
+        cost_per_1k_tokens_cny: 0.068
+        latency_hint_ms: 2500
+        token_limit: 1000000
+        supports: [review, vision]
+      - name: mock
+        priority: -100
+        privacy: local
+        cost_per_1k_tokens_cny: 0.0
+        latency_hint_ms: 1
+        token_limit: 0
+        supports: [local_only]
+
+governance:
+  # 高风险动作默认处置
+  high_risk_action: block
+  # 需人工确认的风险等级
+  confirm_required_levels: [medium, high]
+  audit_enabled: true
+
+automation:
+  enabled: true
+  poll_interval_seconds: 5
+
+# 隔离体系（SDA-ISO-001/002/003，1.0.17；语音双供应商 SDA-VOICE-002，2.0.0）
+# 其余 isolation 子段（sandbox/region_policy）以代码默认值为准，此处不覆盖
+isolation:
+  voice:
+    local_enabled: true        # 本地 faster-whisper 通道（引擎缺失时显式降级）
+    cloud_enabled: false       # 云端通道总开关；供应商密钥缺失仍不注册
+    providers:
+      doubao:                  # 火山引擎豆包录音文件识别（大陆/港澳台）
+        app_id: ""             # SDA_ISOLATION_VOICE_DOUBAO_APP_ID
+        access_token: ""       # SDA_ISOLATION_VOICE_DOUBAO_TOKEN
+        cluster: ""            # SDA_ISOLATION_VOICE_DOUBAO_CLUSTER（可选）
+        endpoint: "https://openspeech.bytedance.com"
+        resource_id: "volc.bigasr.auc"
+      gemini:                  # Google Gemini generateContent（海外）
+        api_key: ""            # SDA_ISOLATION_VOICE_GEMINI_API_KEY
+        model: "gemini-2.5-flash"   # SDA_ISOLATION_VOICE_GEMINI_MODEL
+  geoip:                       # GeoIP（SDA-GOV-009，2.0.0）：库缺失即不猜
+    db_path: ""                # GeoLite2-Country.mmdb 路径；空 = 不启用地理库
+
+logging:
+  level: INFO
+  json: false

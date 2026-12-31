@@ -1,0 +1,39 @@
+# 生产 MySQL 叠加文件 · 必须与 docker-compose.yml 一起使用（-f 叠加）。
+#
+# 单独放置的原因：Compose 先对整份文件做变量插值，再决定启用哪些服务。
+# 把 `${MYSQL_PASSWORD:?}` 放进主文件的 profile 服务里，会让本地模式即使
+# 不启用该 profile 也在解析期报错。生产必填项因此只出现在本叠加文件，
+# 且用 `:?` 做 fail-fast：漏设密码时直接拒绝启动，不会以弱配置起库。
+#
+#   docker compose -f docker-compose.yml -f docker-compose.mysql.yml up --build -d
+#
+# 前提：.env 中必须设置 MYSQL_PASSWORD / MYSQL_ROOT_PASSWORD，并把
+# DATABASE_URL 指向服务名 `mysql`，例如：
+#   DATABASE_URL=mysql://senta:<MYSQL_PASSWORD>@mysql:3306/senta
+# 密码只在 .env / 服务器环境注入，绝不写进任何交付文件或压缩包。
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-senta}
+      MYSQL_USER: ${MYSQL_USER:-senta}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?叠加 mysql 时必须设置 MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?叠加 mysql 时必须设置 MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # 仅补依赖顺序；主文件中 sda 的其余配置按 Compose 合并语义原样保留。
+  sda:
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

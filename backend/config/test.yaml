@@ -1,0 +1,9 @@
+# test Profile：全内存存储，禁止任何网络模型调用
+profile: test
+models:
+  enabled: false
+  fallback_order: [mock]
+storage:
+  backend: memory
+logging:
+  level: WARNING

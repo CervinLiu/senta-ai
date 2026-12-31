@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
+function body(name,next){return source.slice(source.indexOf(name),source.indexOf(next,source.indexOf(name)));}
+const resultSandbox={};
+vm.createContext(resultSandbox);
+vm.runInContext(body('function resultWithAnalysis(', 'function isContextDirty('),resultSandbox);
+const restored=resultSandbox.resultWithAnalysis({decision_id:'D1',context_version:2,currentDecisionResult:{recommended_option_id:'A',score_rows:[{option_id:'A'}]},analysis_summary:'real persisted summary'});
+assert.equal(restored.recommended_option_id,'A');
+assert.equal(restored.score_rows.length,1);
+assert.equal(restored.analysis_summary,'real persisted summary');
+assert.equal(resultSandbox.resultWithAnalysis({currentDecisionResult:null,model_analysis:null,deliberation:null}),null);
+let respond, replaced=0;
+const state={projectId:'A',decisionId:'DA'};
+const sandbox={state,api:{get:()=>new Promise(r=>respond=r)},replaceWorkspaceDecision:()=>replaced++,loadVersions:async()=>{}};
+vm.createContext(sandbox);
+vm.runInContext(body('async function loadDecision(', 'async function createProject('),sandbox);
+const pending=sandbox.loadDecision('DA');
+state.projectId='B';state.decisionId='DB';
+respond({context:{decision_id:'DA',project_id:'A',version:1},result:{}});
+await pending;
+assert.equal(state.decisionId,'DB');assert.equal(replaced,0);
+assert(source.includes('elements.chatInput.value.trim() === content'));
+assert(source.includes('if (state.tasks[queued.task_id])'));
+assert(!body('async function resolveTask(', 'async function cancelTask(').includes('replaceWorkspaceDecision(taskContext'));
+console.log('frontend state/DTO/late-response regression: 7 checks passed');

@@ -1,0 +1,19 @@
+# competition Profile：比赛现场。不另立代码分支，只通过本配置：
+#   1. 强制 Mock/离线模型（断网可演示核心链路）；
+#   2. 阻断一切真实外部高风险执行（连接器调用降级为模拟回执）；
+#   3. 加载预置演示案例。
+profile: competition
+models:
+  enabled: false
+  cache_enabled: true
+  fallback_order: [mock]
+storage:
+  backend: sqlite
+  db_url: sqlite:///./data/sda-competition.db
+competition:
+  enabled: true
+  preset_case: config/competition_case.yaml
+  block_external_execution: true
+  offline_demo: true
+logging:
+  level: INFO

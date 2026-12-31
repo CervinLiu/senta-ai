@@ -1,0 +1,19 @@
+# production Profile：服务器部署。模型端点与密钥经环境变量注入。
+# 存储路径规则（D-057）：db_url/object_dir 留空 → 由 data_dir 派生
+# （db = {data_dir}/sda.db，对象 = {data_dir}/objects）。
+# Docker 部署设 SDA_DATA_DIR=/data（见 docker-compose.yml），数据全部落卷。
+profile: production
+models:
+  enabled: true
+  # 长期部署月度预算；网关按每次输入上界与最大输出预留，宿主还应做跨实例原子额度控制。
+  monthly_budget_cny: 100
+storage:
+  backend: sqlite
+  data_dir: ./data
+  db_url: ""
+  object_dir: ""
+logging:
+  level: INFO
+  json: true
+governance:
+  audit_enabled: true

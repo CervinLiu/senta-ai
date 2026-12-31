@@ -1,0 +1,65 @@
+# Senta D Agent 2.0 · 客户全栈工作区编排（2026-11-07 部署路径修复）
+#
+# 修复说明：
+# * 旧版 build.context=.. + dockerfile=docker/Dockerfile 指向一个不存在的路径
+#   （实际只有 backend/docker/ 目录），且旧镜像仅启动 `senta serve` 框架后端，
+#   不含前端同源静态页。现统一改用**包根目录 Dockerfile**（前端 + 后端同源
+#   create_hosted_app 客户入口）。
+# * 本文件位于 backend/，`context: ..` 正好覆盖根 Dockerfile 需要的
+#   backend/ 与 frontend/ 两个目录。
+# * 生产 MySQL 拆到 docker-compose.mysql.yml（用 -f 叠加）。原因：Compose 会先
+#   对整份文件做变量插值再决定启用哪些服务；若把 `${MYSQL_PASSWORD:?}` 放进
+#   主文件的 profile 服务里，本地模式即使不启用该 profile 也会在解析期直接
+#   报 "required variable ... missing"，把 `docker compose up` 一起带崩。
+#
+# 用法（先读 backend/docs/DEPLOY-RUNBOOK.md，并在 backend/ 下准备 .env）：
+#   本地/评估（显式单机 SQLite，不宣称生产可用）：
+#     cp .env.example .env            # 保持 SENTA_LOCAL=1
+#     docker compose up --build
+#   生产 · 外部 MySQL（推荐，数据库由运维托管）：
+#     # .env：清空 SENTA_LOCAL，填 DATABASE_URL + 供应商密钥
+#     docker compose up --build -d
+#   生产 · 容器化 MySQL（叠加文件，密码由 .env 注入且必须设置）：
+#     docker compose -f docker-compose.yml -f docker-compose.mysql.yml up --build -d
+#
+# 安全边界（请勿"修正"掉）：customer_config() 在没有 DATABASE_URL 且未显式
+# SENTA_LOCAL=1 时拒绝启动，防止数据被静默写到随容器消失的临时磁盘。
+# 真实供应商密钥绝不写入本文件、.env.example 或交付压缩包，只从 .env /
+# 服务器环境注入。
+
+services:
+  sda:
+    build:
+      context: ..
+      dockerfile: Dockerfile        # 全栈包根目录：前端 + 后端同源客户入口
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      # ---- 客户入口必读配置（见 senta/api/hosted.py:customer_config）----
+      # 生产：设置 DATABASE_URL（mysql://user:pass@host:3306/db），SENTA_LOCAL 留空。
+      # 本地：显式 SENTA_LOCAL=1 走单机 SQLite；两者皆空 → 服务拒绝启动（安全设计）。
+      DATABASE_URL: ${DATABASE_URL:-}
+      SENTA_LOCAL: ${SENTA_LOCAL:-}
+      SDA_DB_URL: ${SDA_DB_URL:-sqlite:////data/senta.db}
+      SDA_OBJECT_DIR: ${SDA_OBJECT_DIR:-/data/objects}
+      PORT: ${PORT:-3000}
+      SENTA_FRONTEND_DIR: /app/frontend
+      # ---- 供应商密钥（占位，服务器注入；留空则模型能力不可用，服务仍可起）----
+      # 由 config/base.yaml 的 ${DEEPSEEK_API_KEY} / ${KIMI_API_KEY} 插值读取。
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      KIMI_API_KEY: ${KIMI_API_KEY:-}
+      # ---- 预算 / 配额（部署安全默认值，不是账单承诺）----
+      SENTA_MONTHLY_ALLOWANCE_CNY: ${SENTA_MONTHLY_ALLOWANCE_CNY:-100}
+      SENTA_DAILY_TASKS: ${SENTA_DAILY_TASKS:-12}
+    volumes:
+      - sda-data:/data             # SQLite 库 + 证据原件；容器重建不丢
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+__import__('os').environ.get('PORT','3000')+'/api/client/health', timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  sda-data:

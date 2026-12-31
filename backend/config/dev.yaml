@@ -1,0 +1,10 @@
+# dev Profile：本地开发，默认离线 Mock 模型
+profile: dev
+models:
+  enabled: false
+  fallback_order: [mock]
+storage:
+  backend: sqlite
+  db_url: sqlite:///./data/sda-dev.db
+logging:
+  level: DEBUG

@@ -1,0 +1,12 @@
+[hidden] { display: none !important; }
+textarea { width: 100%; resize: vertical; min-height: 150px; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; border: 1px solid #ded9d2; border-radius: 9px; padding: 12px; color: #26242d; background: white; }
+textarea:focus-visible { outline: 3px solid #cbc6ed; outline-offset: 3px; }
+pre { max-width: 100%; max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: #f7f6f3; border: 1px solid #e9e5df; border-radius: 9px; font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.tool-list details { border-top: 1px solid #e9e5df; padding: 12px 0; }
+.tool-list summary { cursor: pointer; overflow-wrap: anywhere; font-weight: 600; }
+.tool-list p { color: #6c6875; font-size: 13px; overflow-wrap: anywhere; }
+.warning { color: #9d3e4a; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#resultState[data-kind="completed"] { color: #266147; }
+#resultState[data-kind="failed"], #resultState[data-kind="uncertain"] { color: #9d3e4a; }
+.resource-scope { padding: 12px; border-left: 3px solid #4f46a5; background: #f0edf9; border-radius: 0 9px 9px 0; overflow-wrap: anywhere; }
+.resource-scope code { display: inline-block; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
